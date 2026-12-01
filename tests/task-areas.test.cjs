@@ -135,6 +135,8 @@ test('task editing and creation render the selected category alongside the notes
   select:(_label,key,value)=>key==='area'?`<select data-area="${value}"></select>`:'',
   area:(_label,key,value)=>`<textarea name="${key}">${value}</textarea>`,
   form:(_type,_id,body)=>body,showDialog:(_title,html)=>{dialog=html;}});
+ c.state.appointments=[];
+ vm.runInContext(readFileSync('src/task-meeting.fragment.js','utf8'),c);
  vm.runInContext(app.slice(app.indexOf('function editTask('),app.indexOf('function capture(')),c);
  c.editTask('a');
  assert.match(dialog,/data-area="עבודה-לקוחות"/);
