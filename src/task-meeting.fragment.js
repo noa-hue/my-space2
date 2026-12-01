@@ -10,9 +10,17 @@ function taskMeetingFields(task,open){
  <p class="small muted">הזיני מועד ושמרי כדי לסמן את המשימה כבוצעה ולהציג את הפגישה ביומן המרחב, בתיק הלקוח ובטבלה השבועית בתכנון.</p>
  ${field('תאריך הפגישה','meetingDate',meeting?.date,'date')}
  <div class="grid2">${field('תחילת הפגישה','meetingStart',meeting?.start,'time')}${field('סיום הפגישה','meetingEnd',meeting?.end,'time')}</div>
- ${CFG.mode==='demo'?'':`<label class="checkline"><input type="checkbox" name="meetingGoogle">להוסיף גם ליומן הראשי ב־Google Calendar</label>
+ ${CFG.mode==='demo'?'':`${meetingDestinationField()}
  <p class="small muted">אם תבחרי בכך, תתווסף ל־Google פגישה פרטית בשם ״פגישה״. שם הלקוח יוצג במרחב.</p>`}
  </details>`;
+}
+
+function meetingDestinationField(){
+ const email=cloud?.auth.currentUser?.email||'החשבון המחובר למרחב';
+ let preferred='';
+ try{preferred=localStorage.getItem('noa-meeting-destination-'+CFG.ownerUid)||'';}catch{}
+ return select('יומן לשמירה','meetingDestination',preferred,{'':'יומן המרחב בלבד',personal:'יומן המרחב + יומן Google הראשי · '+email})+
+  '<label class="checkline"><input type="checkbox" name="rememberMeetingDestination">לזכור את הבחירה כברירת מחדל</label>';
 }
 
 function taskMeetingRecord(task,original,values){
@@ -31,7 +39,7 @@ function taskMeetingRecord(task,original,values){
 async function saveTaskMeeting(task,original,values){
  const adapter=storeAdapter;
  const meeting=taskMeetingRecord(task,original,values);
- const addToGoogle=values.has('meetingGoogle')&&!meeting.googleEventId;
+ const addToGoogle=(values.get('meetingDestination')==='personal'||values.has('meetingGoogle'))&&!meeting.googleEventId;
  let connectionError;
  if(addToGoogle&&!googleWriteToken){
   try{
@@ -43,6 +51,9 @@ async function saveTaskMeeting(task,original,values){
  if(adapter!==storeAdapter||!adapter)throw Error('החיבור למרחב השתנה. התחברי שוב.');
  const records=state.appointments.includes(meeting)?[]:[{type:'appointments',item:meeting}];
  await persistTask({...task,meetingId:meeting.id,status:'done',done:true},records);
+ if(values.has('rememberMeetingDestination')){
+  try{localStorage.setItem('noa-meeting-destination-'+CFG.ownerUid,addToGoogle?'personal':'');}catch{}
+ }
  dayPlan=null;
  if(addToGoogle){
   try{

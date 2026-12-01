@@ -136,6 +136,7 @@ test('task editing and creation render the selected category alongside the notes
   area:(_label,key,value)=>`<textarea name="${key}">${value}</textarea>`,
   form:(_type,_id,body)=>body,showDialog:(_title,html)=>{dialog=html;}});
  c.state.appointments=[];
+ c.cloud=null;
  vm.runInContext(readFileSync('src/task-meeting.fragment.js','utf8'),c);
  vm.runInContext(app.slice(app.indexOf('function editTask('),app.indexOf('function capture(')),c);
  c.editTask('a');
