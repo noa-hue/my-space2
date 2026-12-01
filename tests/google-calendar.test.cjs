@@ -4,6 +4,19 @@ const vm=require('node:vm');
 const C=require('../src/core.cjs');
 const cal={id:'calendar',summary:'Test'};
 
+test('calendar copies retain both sources and block time if either copy is busy',()=>{
+ const day='2026-11-17';
+ const event={id:'one',iCalUID:'shared@example.test',summary:'Consultation',
+  start:{dateTime:day+'T09:00:00+02:00'},end:{dateTime:day+'T10:00:00+02:00'}};
+ const personal=G.normalize({...event,transparency:'transparent'},cal,day);
+ const business=G.normalize({...event,id:'two'}, {id:'work',summary:'Work'},day);
+ const other=G.normalize({...event,id:'three',iCalUID:'other@example.test'},cal,day);
+ const merged=G.mergeCalendarCopies([personal,business,other]);
+ assert.equal(merged.length,2);
+ assert.equal(merged[0].calendarName,'Test · Work');
+ assert.equal(merged[0].busy,true);
+});
+
 test('calendar refresh shares one appointment between the weekly row and the case through moves and cancellations',async()=>{
  const event={id:'meeting',summary:'Example consultation',attendees:[{email:'client@example.com'}],
   start:{dateTime:'2026-11-17T09:00:00+02:00'},end:{dateTime:'2026-11-17T10:00:00+02:00'}};
